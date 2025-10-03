@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Presensi Harian Kegiatan Santri - PPSQ Asy-Syadzily 1</title>
+  <meta name="description" content="Presensi Harian Kegiatan Santri Sekolah Khodim Dapur PPSQ Asy-Syadzily 1 - realtime via Firebase" />
+  <style>
+    /* ===========================
+       THEME: Hijau neon islami (polished)
+       =========================== */
+    :root{
+      --bg-dark: #04150a;
+      --bg-darker: #02140b;
+      --neon: #00ff66;
+      --neon-2: #00cc66;
+      --card: #06220d;
+      --muted: #9bd8b6;
+      --accent: #a7ffbf;
+      --glass: rgba(255,255,255,0.04);
+      --shadow: 0 10px 40px rgba(0,0,0,0.6);
+      --round: 12px;
+      --pulse: 2.6s;
+    }
+    *{box-sizing:border-box;font-family:Inter, "Segoe UI", Roboto, Arial, sans-serif}
+    html,body{height:100%;margin:0;background:
+       radial-gradient(1000px 500px at 10% 10%, rgba(0,255,120,0.03), transparent),
+       linear-gradient(135deg,var(--bg-dark), var(--bg-darker) 60%);
+       color:var(--accent);-webkit-font-smoothing:antialiased;}
+    header{
+      padding:28px 20px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.03);
+      backdrop-filter: blur(6px);
+    }
+    h1{margin:0;font-size:20px;color:var(--neon);text-shadow:0 0 12px rgba(0,255,102,0.14)}
+    .subtitle{color:var(--muted);margin-top:6px;font-size:13px}
+    .container{max-width:1100px;margin:28px auto;padding:20px}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid var(--glass);border-radius:var(--round);padding:18px;box-shadow:var(--shadow);
+      margin-bottom:18px;
+    }
+    .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .controls .left{display:flex;gap:10px;align-items:center}
+    input[type="date"], input[type="text"], input[type="password"], select{
+      background:var(--card);border:1px solid rgba(255,255,255,0.03);color:var(--accent);
+      padding:8px 10px;border-radius:8px;
+    }
+    button{background: linear-gradient(90deg,var(--neon), var(--neon-2));
+      border:none;color:#01210a;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;
+      box-shadow:0 6px 18px rgba(0,255,102,0.06)}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:8px 12px}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left}
+    th{font-size:13px;color:var(--muted);position:sticky;top:0;background:linear-gradient(180deg, rgba(0,0,0,0.2), transparent)}
+    .member-name{font-weight:700;color:var(--accent)}
+    .badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:700;min-width:70px;text-align:center;user-select:none}
+    .hadir{background:linear-gradient(90deg,#46e38f,#1ab07a); color:#02220f;}
+    .absen{background:linear-gradient(90deg,#ff5757,#ff8a6b); color:#2b0505;}
+    .sakit{background:linear-gradient(90deg,#ffd54d,#ffb84d); color:#3b2a00;}
+    .izin{background:linear-gradient(90deg,#7fd2ff,#4da6ff); color:#001933;}
+    .empty{background:transparent;border:1px dashed rgba(255,255,255,0.04);color:var(--muted);padding:6px 10px;border-radius:8px;min-width:70px;text-align:center}
+    .legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .legend .item{display:flex;gap:8px;align-items:center}
+    @keyframes neonGlow {
+      0% { box-shadow: 0 0 6px rgba(0,255,102,0.08); transform:translateY(0); }
+      50% { box-shadow: 0 0 26px rgba(0,255,102,0.18); transform:translateY(-3px); }
+      100% { box-shadow: 0 0 6px rgba(0,255,102,0.08); transform:translateY(0); }
+    }
+    header h1{animation: neonGlow var(--pulse) ease-in-out infinite;}
+    .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:50}
+    .modal{background:linear-gradient(180deg, #052613, #062b14);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);width:520px;max-width:95%}
+    .modal h3{margin:0 0 10px 0;color:var(--neon)}
+    .row{display:flex;gap:10px;margin-bottom:10px;align-items:center}
+    .row.col{flex-direction:column;align-items:stretch}
+    label{font-size:13px;color:var(--muted);margin-bottom:6px}
+    footer{margin-top:18px;text-align:right;color:var(--muted);font-size:13px}
+    .signature{margin-top:16px;font-weight:700;color:var(--muted);text-align:left}
+    .tiny{font-size:12px;color:var(--muted)}
+    .row-space{display:flex;justify-content:space-between;align-items:center}
+    @media (max-width:900px){
+      .controls{flex-direction:column;align-items:stretch}
+      table{font-size:13px}
+      .modal{width:92%}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Presensi Harian Kegiatan Santri Sekolah Khodim Dapur PPSQ Asy-Syadzily 1</h1>
+    <div class="subtitle">Sinkron realtime via Firebase — Mode: <span id="modeLabel">Viewer</span></div>
+  </header>
+
+  <div class="container">
+    <!-- Controls -->
+    <div class="card">
+      <div class="controls">
+        <div class="left">
+          <label for="datePicker" style="margin-right:6px;color:var(--muted)">Pilih Tanggal</label>
+          <input id="datePicker" type="date" />
+          <button id="todayBtn" class="ghost">Hari ini</button>
+          <button id="adminLoginBtn">Masuk Admin</button>
+          <button id="adminLogoutBtn" style="display:none" class="ghost">Keluar Admin</button>
+          <button id="addMemberBtn" class="ghost" style="display:none">Tambah Anggota</button>
+        </div>
+
+        <div style="margin-left:auto" class="right">
+          <div class="legend">
+            <div class="item"><span class="badge hadir" style="min-width:36px;padding:6px 8px"></span><small>Hadir</small></div>
+            <div class="item"><span class="badge absen" style="min-width:36px;padding:6px 8px"></span><small>Absen</small></div>
+            <div class="item"><span class="badge sakit" style="min-width:36px;padding:6px 8px"></span><small>Sakit</small></div>
+            <div class="item"><span class="badge izin" style="min-width:36px;padding:6px 8px"></span><small>Izin</small></div>
+            <div class="item"><span class="empty">-</span><small>Tidak diisi</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attendance Table -->
+    <div class="card" id="attendanceCard">
+      <table id="attendanceTable" aria-label="Tabel Presensi">
+        <thead>
+          <tr>
+            <th>Nama</th>
+            <th>Shubuh</th>
+            <th>Dzuhur</th>
+            <th>Ashar</th>
+            <th>Magrib</th>
+            <th>Isya</th>
+            <th>Sekolah</th>
+            <th>Deresan Maghrib</th>
+            <th>Madin</th>
+            <th style="text-align:center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="attendanceBody">
+          <!-- isi JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Weekly Summary -->
+    <div class="card">
+      <div class="row-space">
+        <h3 style="margin:0;color:var(--neon)">Rekap Mingguan (Senin - Minggu)</h3>
+        <div class="tiny">Pilih tanggal untuk melihat minggu terkait</div>
+      </div>
+      <div id="weeklySummary" style="margin-top:12px"></div>
+    </div>
+
+    <div id="modalArea"></div>
+
+    <footer>
+      <div class="signature">mengetahui: Miroabadi</div>
+    </footer>
+  </div>
+
+  <!-- Firebase + App Script (module) -->
+  <script type="module">
+    /* ============================
+       Firebase config & imports
+       ============================ */
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+    import { getDatabase, ref, set, update, onValue, remove, get } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js";
+
+    // ----- CONFIG: gunakan config yang Anda minta tetap dipakai -----
+    const firebaseConfig = {
+      apiKey: "AIzaSyCX-M-eNScPTqmtIOp7Zs1fFwkIg27VkF0",
+      authDomain: "data-jamaah-dapur.firebaseapp.com",
+      databaseURL: "https://data-jamaah-dapur-default-rtdb.firebaseio.com",
+      projectId: "data-jamaah-dapur",
+      storageBucket: "data-jamaah-dapur.firebasestorage.app",
+      messagingSenderId: "963461575071",
+      appId: "1:963461575071:web:f06b0fe965607810178daa",
+      measurementId: "G-0HT8KNNMMX"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    /* ============================
+       App constants & state
+       ============================ */
+    const ACTIVITIES = ['Shubuh','Dzuhur','Ashar','Magrib','Isya','Sekolah','Deresan Maghrib','Madin'];
+    const STATUSES = [
+      { id:'hadir', label:'Hadir', cls:'hadir' },
+      { id:'absen', label:'Absen', cls:'absen' },
+      { id:'sakit', label:'Sakit', cls:'sakit' },
+      { id:'izin',  label:'Izin',  cls:'izin' }
+    ];
+    const DEFAULT_ADMIN_PIN = 'w22'; // disimpan di DB jika belum ada (tidak ditampilkan di UI).
+
+    // DOM refs
+    const datePicker = document.getElementById('datePicker');
+    const todayBtn = document.getElementById('todayBtn');
+    const adminLoginBtn = document.getElementById('adminLoginBtn');
+    const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+    const addMemberBtn = document.getElementById('addMemberBtn');
+    const attendanceBody = document.getElementById('attendanceBody');
+    const weeklySummary = document.getElementById('weeklySummary');
+    const modalArea = document.getElementById('modalArea');
+    const modeLabel = document.getElementById('modeLabel');
+
+    // state
+    let currentMembers = [];      // array {id,name,note}
+    let currentAttendance = {};   // current day attendance: { memberId: { activity: status } }
+    let currentDateISO = null;
+    let isAdminSession = false;
+
+    // utilities
+    function genId(){ return 'm_' + Math.random().toString(36).slice(2,9); }
+    function formatISO(d){ const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,'0'); const day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
+    function parseISO(s){ const p=s.split('-'); return new Date(p[0], p[1]-1, p[2]); }
+    function escapeHtml(s){ if(!s) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    // initial date
+    datePicker.value = formatISO(new Date());
+    currentDateISO = datePicker.value;
+
+    // UI events
+    todayBtn.addEventListener('click', ()=>{ datePicker.value = formatISO(new Date()); datePicker.dispatchEvent(new Event('change')); });
+    adminLoginBtn.addEventListener('click', showAdminLoginModal);
+    adminLogoutBtn.addEventListener('click', ()=>{ setAdmin(false); });
+    addMemberBtn.addEventListener('click', ()=>{ if(isAdminSession) showAddEditMemberModal(); });
+    datePicker.addEventListener('change', ()=>{
+      currentDateISO = datePicker.value;
+      subscribeAttendance(currentDateISO);
+      renderAll();
+    });
+
+    /* ============================
+       Firebase helpers
+       ============================ */
+
+    // ensure admin PIN exists in DB (silent create if not present)
+    async function ensureAdminPinExists(){
+      try{
+        const snap = await get(ref(db, 'admin/pin'));
+        if(!snap.exists()){
+          await set(ref(db, 'admin/pin'), DEFAULT_ADMIN_PIN);
+        }
+      } catch(e){
+        console.warn('ensureAdminPinExists error', e);
+      }
+    }
+
+    // members subscribe
+    function subscribeMembersRealtime(){
+      const membersRef = ref(db, 'members');
+      onValue(membersRef, snapshot=>{
+        const obj = snapshot.val() || {};
+        const arr = Object.keys(obj).map(k => ({ id:k, name: obj[k].name || '', note: obj[k].note || '' }));
+        arr.sort((a,b)=> a.name.localeCompare(b.name));
+        currentMembers = arr;
+        renderAll();
+      }, err=> console.error('subscribeMembers error', err));
+    }
+
+    // attendance subscribe for a date
+    function subscribeAttendance(dateISO){
+      if(!dateISO) return;
+      const attRef = ref(db, `attendance/${dateISO}`);
+      onValue(attRef, snapshot=>{
+        const obj = snapshot.val() || {};
+        currentAttendance = obj;
+        renderAll();
+      }, err=> console.error('subscribeAttendance error', err));
+    }
+
+    // CRUD: members
+    function firebaseSaveMember(memberId, name, note){
+      if(!memberId){
+        const key = genId();
+        return set(ref(db, `members/${key}`), { name, note });
+      } else {
+        return set(ref(db, `members/${memberId}`), { name, note });
+      }
+    }
+    function firebaseDeleteMember(memberId){
+      // remove member entry
+      set(ref(db, `members/${memberId}`), null);
+      // also clean up attendance across dates
+      get(ref(db, 'attendance')).then(snap=>{
+        const all = snap.val() || {};
+        const updates = {};
+        Object.keys(all).forEach(date=>{
+          if(all[date] && all[date][memberId]){
+            updates[`/attendance/${date}/${memberId}`] = null;
+          }
+        });
+        if(Object.keys(updates).length > 0){
+          update(ref(db), updates);
+        }
+      }).catch(e=> console.warn('cleanup attendance failed', e));
+    }
+
+    // CRUD: attendance
+    function firebaseSetAttendance(dateISO, memberId, activity, status){
+      if(!dateISO || !memberId) return;
+      return set(ref(db, `attendance/${dateISO}/${memberId}/${activity}`), status);
+    }
+    function firebaseClearAttendance(dateISO, memberId, activity){
+      if(!dateISO || !memberId) return;
+      return set(ref(db, `attendance/${dateISO}/${memberId}/${activity}`), null);
+    }
+
+    // admin pin check & set
+    async function firebaseCheckAdminPin(providedPin){
+      try{
+        const snap = await get(ref(db, 'admin/pin'));
+        if(!snap.exists()) return false;
+        return snap.val() === providedPin;
+      } catch(e){
+        console.error('firebaseCheckAdminPin', e);
+        return false;
+      }
+    }
+    function firebaseSetAdminPin(newPin){
+      return set(ref(db, 'admin/pin'), newPin);
+    }
+
+    /* ============================
+       Rendering
+       ============================ */
+
+    function renderAll(){
+      renderMode();
+      renderAttendanceTable();
+      renderWeeklySummary();
+    }
+
+    function renderMode(){
+      modeLabel.textContent = isAdminSession ? 'Admin' : 'Viewer';
+      adminLoginBtn.style.display = isAdminSession ? 'none' : 'inline-block';
+      adminLogoutBtn.style.display = isAdminSession ? 'inline-block' : 'none';
+      addMemberBtn.style.display = isAdminSession ? 'inline-block' : 'none';
+    }
+
+    function renderAttendanceTable(){
+      const members = currentMembers;
+      const attendance = currentAttendance || {};
+      attendanceBody.innerHTML = '';
+
+      if(members.length === 0){
+        attendanceBody.innerHTML = `<tr><td colspan="${ACTIVITIES.length+3}" style="text-align:center;color:var(--muted)">Belum ada anggota. (Admin dapat menambah anggota)</td></tr>`;
+        return;
+      }
+
+      members.forEach(m=>{
+        const tr = document.createElement('tr');
+
+        const nameTd = document.createElement('td');
+        nameTd.innerHTML = `<div class="member-name">${escapeHtml(m.name)}</div>${m.note?'<div style="font-size:12px;color:var(--muted)">'+escapeHtml(m.note)+'</div>':''}`;
+        tr.appendChild(nameTd);
+
+        ACTIVITIES.forEach(act=>{
+          const td = document.createElement('td');
+          const status = attendance[m.id] && attendance[m.id][act] ? attendance[m.id][act] : '';
+          if(status){
+            const opt = STATUSES.find(s=>s.id===status);
+            if(opt){
+              const span = document.createElement('span');
+              span.className = 'badge ' + opt.cls;
+              span.textContent = opt.label;
+              if(isAdminSession){
+                span.style.cursor='pointer';
+                span.title='Klik untuk ubah';
+                span.addEventListener('click', ()=> showSetStatusModal(m.id, act, currentDateISO));
+              }
+              td.appendChild(span);
+            } else {
+              td.innerHTML = `<span class="empty">${escapeHtml(status)}</span>`;
+            }
+          } else {
+            const empty = document.createElement('span');
+            empty.className='empty';
+            empty.textContent='-';
+            if(isAdminSession){
+              empty.style.cursor='pointer';
+              empty.title='Klik untuk isi';
+              empty.addEventListener('click', ()=> showSetStatusModal(m.id, act, currentDateISO));
+            }
+            td.appendChild(empty);
+          }
+          tr.appendChild(td);
+        });
+
+        const aksiTd = document.createElement('td');
+        aksiTd.style.textAlign='center';
+        if(isAdminSession){
+          const editBtn = document.createElement('button');
+          editBtn.className='ghost';
+          editBtn.textContent='Edit';
+          editBtn.addEventListener('click', ()=> showAddEditMemberModal(m));
+          const delBtn = document.createElement('button');
+          delBtn.style.marginLeft='6px';
+          delBtn.textContent='Hapus';
+          delBtn.addEventListener('click', ()=> {
+            if(confirm('Hapus anggota '+m.name+'?')) firebaseDeleteMember(m.id);
+          });
+          aksiTd.appendChild(editBtn);
+          aksiTd.appendChild(delBtn);
+        } else {
+          aksiTd.innerHTML = `<small style="color:var(--muted)">Hanya melihat</small>`;
+        }
+        tr.appendChild(aksiTd);
+
+        attendanceBody.appendChild(tr);
+      });
+    }
+
+    function renderWeeklySummary(){
+      // build monday..sunday based on currentDateISO
+      const cur = parseISO(currentDateISO);
+      const day = cur.getDay();
+      const monday = new Date(cur);
+      const offsetToMonday = (day === 0) ? -6 : (1 - day);
+      monday.setDate(cur.getDate() + offsetToMonday);
+      const dates = [];
+      for(let i=0;i<7;i++){
+        const d = new Date(monday);
+        d.setDate(monday.getDate()+i);
+        dates.push(formatISO(d));
+      }
+
+      // fetch attendance for these dates
+      Promise.all(dates.map(dt => get(ref(db, `attendance/${dt}`)).then(s=>({dt, data: s.val() || {}}))))
+        .then(results=>{
+          const dayMap = {};
+          results.forEach(r=> dayMap[r.dt] = r.data);
+
+          let html = `<div style="overflow:auto"><table style="min-width:860px"><thead><tr><th>Nama</th>`;
+          dates.forEach(dt=> html += `<th>${dt}</th>`);
+          html += `<th>Total Hadir</th><th>Total Absen</th><th>Total Sakit</th><th>Total Izin</th></tr></thead><tbody>`;
+
+          currentMembers.forEach(m=>{
+            let cHad=0,cAbs=0,cSak=0,cIzin=0;
+            html += `<tr><td style="font-weight:700">${escapeHtml(m.name)}</td>`;
+            dates.forEach(dt=>{
+              const dayData = dayMap[dt] && dayMap[dt][m.id];
+              if(!dayData){
+                html += `<td style="text-align:center"><span class="empty">-</span></td>`;
+              } else {
+                const count = { hadir:0, absen:0, sakit:0, izin:0 };
+                Object.values(dayData).forEach(v => { if(count[v] !== undefined) count[v]++; });
+                const maxKey = Object.keys(count).reduce((a,b)=> count[a]>=count[b]?a:b);
+                if(count[maxKey] === 0){
+                  html += `<td style="text-align:center"><span class="empty">-</span></td>`;
+                } else {
+                  const st = STATUSES.find(s=>s.id===maxKey);
+                  html += `<td style="text-align:center"><span class="badge ${st.cls}">${st.label}</span></td>`;
+                  if(maxKey==='hadir') cHad++;
+                  if(maxKey==='absen') cAbs++;
+                  if(maxKey==='sakit') cSak++;
+                  if(maxKey==='izin') cIzin++;
+                }
+              }
+            });
+            html += `<td style="text-align:center">${cHad}</td><td style="text-align:center">${cAbs}</td><td style="text-align:center">${cSak}</td><td style="text-align:center">${cIzin}</td></tr>`;
+          });
+
+          html += `</tbody></table></div>`;
+          weeklySummary.innerHTML = html;
+        })
+        .catch(e=> {
+          console.error('weekly summary error', e);
+          weeklySummary.innerHTML = `<div style="color:var(--muted)">Gagal memuat rekap mingguan.</div>`;
+        });
+    }
+
+    /* ============================
+       Modals & Admin interactions
+       ============================ */
+
+    function showAddEditMemberModal(member){
+      const isEdit = !!member;
+      modalArea.innerHTML = `
+        <div class="modal-back" id="modalBack">
+          <div class="modal" role="dialog" aria-modal="true">
+            <h3>${isEdit ? 'Edit Anggota' : 'Tambah Anggota'}</h3>
+            <div class="row col">
+              <label>Nama</label>
+              <input id="m_name" type="text" placeholder="Nama lengkap" value="${isEdit ? escapeHtml(member.name) : ''}" />
+            </div>
+            <div class="row col">
+              <label>Catatan (opsional)</label>
+              <input id="m_note" type="text" placeholder="mis. kelas / kelompok" value="${isEdit ? escapeHtml(member.note||'') : ''}" />
+            </div>
+            <div style="text-align:right;margin-top:8px">
+              <button id="saveMemberBtn">${isEdit ? 'Simpan' : 'Tambah'}</button>
+              <button id="cancelMemberBtn" class="ghost">Batal</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('cancelMemberBtn').addEventListener('click', ()=> modalArea.innerHTML = '');
+      document.getElementById('modalBack').addEventListener('click', (e)=> { if(e.target.id==='modalBack') modalArea.innerHTML=''; });
+
+      document.getElementById('saveMemberBtn').addEventListener('click', ()=>{
+        const name = document.getElementById('m_name').value.trim();
+        const note = document.getElementById('m_note').value.trim();
+        if(!name){ alert('Nama harus diisi'); return; }
+        if(isEdit){
+          firebaseSaveMember(member.id, name, note).then(()=> modalArea.innerHTML = '');
+        } else {
+          const newId = genId();
+          firebaseSaveMember(newId, name, note).then(()=> modalArea.innerHTML = '');
+        }
+      });
+    }
+
+    function showSetStatusModal(memberId, activity, dateISO){
+      const member = currentMembers.find(m=>m.id===memberId);
+      if(!member) return alert('Anggota tidak ditemukan');
+      modalArea.innerHTML = `
+        <div class="modal-back" id="modalBack2">
+          <div class="modal" role="dialog" aria-modal="true">
+            <h3>Atur Presensi</h3>
+            <div style="margin-bottom:8px;color:var(--muted)"><strong>${escapeHtml(member.name)}</strong> — ${activity} (${dateISO})</div>
+            <div class="row" id="statusOptions" style="margin-bottom:8px"></div>
+            <div style="text-align:right;margin-top:10px">
+              <button id="clearBtn" class="ghost">Kosongkan</button>
+              <button id="closeBtn" class="ghost">Tutup</button>
+            </div>
+          </div>
+        </div>
+      `;
+      const statusOptions = document.getElementById('statusOptions');
+      STATUSES.forEach(s=>{
+        const b = document.createElement('button');
+        b.className = s.cls;
+        b.style.marginRight='8px';
+        b.textContent = s.label;
+        b.addEventListener('click', ()=>{
+          firebaseSetAttendance(dateISO, memberId, activity, s.id).then(()=> modalArea.innerHTML = '');
+        });
+        statusOptions.appendChild(b);
+      });
+      document.getElementById('clearBtn').addEventListener('click', ()=>{
+        if(confirm('Kosongkan status untuk kegiatan ini?')){
+          firebaseClearAttendance(dateISO, memberId, activity).then(()=> modalArea.innerHTML = '');
+        }
+      });
+      document.getElementById('closeBtn').addEventListener('click', ()=> modalArea.innerHTML = '');
+      document.getElementById('modalBack2').addEventListener('click', (e)=> { if(e.target.id==='modalBack2') modalArea.innerHTML=''; });
+    }
+
+    function showAdminLoginModal(){
+      modalArea.innerHTML = `
+        <div class="modal-back" id="adminBack">
+          <div class="modal" role="dialog" aria-modal="true">
+            <h3>Masuk Admin</h3>
+            <div class="row col">
+              <label>Masukkan PIN</label>
+              <input id="pinInput" type="password" placeholder="PIN admin" autocomplete="new-password" />
+            </div>
+            <div style="text-align:right">
+              <button id="loginPinBtn">Masuk</button>
+              <button id="cancelPinBtn" class="ghost">Batal</button>
+            </div>
+            <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0" />
+            <div style="color:var(--muted);font-size:13px">PIN tidak akan ditampilkan pada layar. Jika belum ada, sistem akan menggunakan PIN default internal.</div>
+          </div>
+        </div>
+      `;
+      document.getElementById('cancelPinBtn').addEventListener('click', ()=> modalArea.innerHTML = '');
+      document.getElementById('loginPinBtn').addEventListener('click', async ()=>{
+        const input = document.getElementById('pinInput').value;
+        if(!input){ alert('Masukkan PIN'); return; }
+        const ok = await firebaseCheckAdminPin(input);
+        if(ok){
+          setAdmin(true);
+          modalArea.innerHTML = '';
+          showAdminPanelModal();
+        } else {
+          alert('PIN salah.');
+        }
+      });
+      document.getElementById('adminBack').addEventListener('click', (e)=> { if(e.target.id==='adminBack') modalArea.innerHTML=''; });
+    }
+
+    function setAdmin(flag){
+      isAdminSession = !!flag;
+      sessionStorage.setItem('presensi_is_admin', isAdminSession ? '1' : '0');
+      renderAll();
+    }
+
+    function showAdminPanelModal(){
+      if(!isAdminSession){ alert('Butuh akses admin. Silakan login.'); return; }
+      modalArea.innerHTML = `
+        <div class="modal-back" id="adminPanelBack">
+          <div class="modal" role="dialog" aria-modal="true" style="max-width:760px">
+            <h3>Panel Admin</h3>
+            <div class="row col">
+              <label>Daftar Anggota</label>
+              <div id="adminMembersList" style="max-height:260px;overflow:auto;border-radius:8px;padding:8px;background:rgba(255,255,255,0.01)"></div>
+            </div>
+
+            <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+              <button id="openAddMemberFromPanel">Tambah Anggota</button>
+              <button id="openChangePin" class="ghost">Ganti PIN</button>
+              <button id="closeAdminPanel" class="ghost" style="margin-left:auto">Tutup</button>
+            </div>
+          </div>
+        </div>
+      `;
+      const list = document.getElementById('adminMembersList');
+      list.innerHTML = '';
+      currentMembers.forEach(m=>{
+        const div = document.createElement('div');
+        div.style.display='flex';div.style.justifyContent='space-between';div.style.alignItems='center';div.style.padding='6px 8px';
+        div.innerHTML = `<div><strong style="color:var(--accent)">${escapeHtml(m.name)}</strong><div style="font-size:12px;color:var(--muted)">${escapeHtml(m.note||'')}</div></div>`;
+        const controls = document.createElement('div');
+        const ebtn = document.createElement('button'); ebtn.className='ghost'; ebtn.textContent='Edit'; ebtn.addEventListener('click', ()=>{ modalArea.innerHTML=''; showAddEditMemberModal(m);});
+        const dbtn = document.createElement('button'); dbtn.textContent='Hapus'; dbtn.style.marginLeft='8px'; dbtn.addEventListener('click', ()=>{ if(confirm('Hapus '+m.name+'?')){ firebaseDeleteMember(m.id); showAdminPanelModal(); }});
+        controls.appendChild(ebtn); controls.appendChild(dbtn);
+        div.appendChild(controls);
+        list.appendChild(div);
+      });
+
+      document.getElementById('openAddMemberFromPanel').addEventListener('click', ()=>{ modalArea.innerHTML=''; showAddEditMemberModal(); });
+      document.getElementById('openChangePin').addEventListener('click', ()=>{ modalArea.innerHTML=''; showChangePinModal(); });
+      document.getElementById('closeAdminPanel').addEventListener('click', ()=> modalArea.innerHTML = '');
+      document.getElementById('adminPanelBack').addEventListener('click', (e)=> { if(e.target.id==='adminPanelBack') modalArea.innerHTML=''; });
+    }
+
+    function showChangePinModal(){
+      if(!isAdminSession){ alert('Butuh akses admin'); return; }
+      modalArea.innerHTML = `
+        <div class="modal-back" id="pinBack">
+          <div class="modal" role="dialog" aria-modal="true">
+            <h3>Ganti PIN Admin</h3>
+            <div class="row col">
+              <label>PIN Baru</label>
+              <input id="newPin1" type="password" placeholder="PIN baru" />
+            </div>
+            <div class="row col">
+              <label>Konfirmasi PIN</label>
+              <input id="newPin2" type="password" placeholder="Ulangi PIN baru" />
+            </div>
+            <div style="text-align:right;margin-top:10px">
+              <button id="savePinBtn">Simpan</button>
+              <button id="cancelPinChange" class="ghost">Batal</button>
+            </div>
+            <div style="margin-top:8px;color:var(--muted);font-size:13px">Catatan: PIN tidak akan ditampilkan pada layar. Simpan PIN baru Anda di tempat aman.</div>
+          </div>
+        </div>
+      `;
+      document.getElementById('cancelPinChange').addEventListener('click', ()=> modalArea.innerHTML='');
+      document.getElementById('savePinBtn').addEventListener('click', async ()=>{
+        const p1 = document.getElementById('newPin1').value.trim();
+        const p2 = document.getElementById('newPin2').value.trim();
+        if(!p1){ alert('PIN tidak boleh kosong'); return; }
+        if(p1 !== p2){ alert('Konfirmasi PIN tidak cocok'); return; }
+        await firebaseSetAdminPin(p1);
+        alert('PIN sudah diperbarui.');
+        modalArea.innerHTML = '';
+      });
+      document.getElementById('pinBack').addEventListener('click', (e)=> { if(e.target.id==='pinBack') modalArea.innerHTML=''; });
+    }
+
+    /* ============================
+       Initialization
+       ============================ */
+    (async function init(){
+      try{
+        await ensureAdminPinExists();
+      } catch(e){
+        console.warn('init: ensureAdminPinExists failed', e);
+      }
+      subscribeMembersRealtime();
+      subscribeAttendance(currentDateISO);
+
+      // restore admin session
+      if(sessionStorage.getItem('presensi_is_admin') === '1') isAdminSession = true;
+      renderAll();
+
+      // keyboard shortcut: press "a" to open admin panel if admin
+      document.addEventListener('keydown', (e)=>{ if(e.key.toLowerCase()==='a' && isAdminSession) showAdminPanelModal(); });
+      modeLabel.addEventListener('click', ()=> { if(isAdminSession) showAdminPanelModal(); });
+    })();
+
+    /* ============================
+       End
+       ============================ */
+  </script>
+</body>
+</html>
